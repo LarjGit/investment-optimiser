@@ -10,6 +10,7 @@ import pytest
 from investment_optimiser.db import initialize_database
 from investment_optimiser.dmo_d10c import (
     dmo_d10c_handler,
+    get_base_rpi_by_isin,
     get_freshness,
     get_latest_observed_inflation,
 )
@@ -244,3 +245,39 @@ def test_dmo_d10c_handler_multi_date_stores_all_rows(tmp_path: Path) -> None:
         count = conn.execute("SELECT COUNT(*) FROM observed_inflation_cache").fetchone()[0]
 
     assert count == 2, "Both settlement dates for the same ISIN should be stored"
+
+
+# ---------------------------------------------------------------------------
+# Test 9: get_base_rpi_by_isin derives base_rpi from D10C cache
+# ---------------------------------------------------------------------------
+
+def test_get_base_rpi_by_isin_returns_correct_values(tmp_path: Path) -> None:
+    db_path = _setup_db(tmp_path)
+
+    with patch("urllib.request.urlopen", return_value=_mock_urlopen(_TWO_GILT_XML)):
+        with sqlite3.connect(db_path) as conn:
+            dmo_d10c_handler(conn)
+
+    with sqlite3.connect(db_path) as conn:
+        result = get_base_rpi_by_isin(conn)
+
+    # base_rpi = reference_rpi / index_ratio
+    # GB00B3LJWW56: 408.2 / 1.83241 ≈ 222.76
+    # GB00BZ1NTB69: 408.2 / 1.46186 ≈ 279.24
+    assert "GB00B3LJWW56" in result
+    assert "GB00BZ1NTB69" in result
+    assert result["GB00B3LJWW56"] == pytest.approx(408.2 / 1.83241, rel=1e-4)
+    assert result["GB00BZ1NTB69"] == pytest.approx(408.2 / 1.46186, rel=1e-4)
+
+
+# ---------------------------------------------------------------------------
+# Test 10: get_base_rpi_by_isin returns empty dict when table is empty
+# ---------------------------------------------------------------------------
+
+def test_get_base_rpi_by_isin_returns_empty_when_no_data(tmp_path: Path) -> None:
+    db_path = _setup_db(tmp_path)
+
+    with sqlite3.connect(db_path) as conn:
+        result = get_base_rpi_by_isin(conn)
+
+    assert result == {}

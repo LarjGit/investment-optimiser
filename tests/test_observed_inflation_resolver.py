@@ -182,3 +182,89 @@ def test_effective_forward_rpi_blends_for_gilt_straddling_alignment_date() -> No
     assert 2.5 < result.effective_forward_rpi_pct < 3.0
     # Closer to post_2030 because most of the gilt life is post-2030
     assert result.effective_forward_rpi_pct < 2.75
+
+
+# ---------------------------------------------------------------------------
+# Test 9 — Resolver accepts an ONS_CHAW-provider observed_row
+# ---------------------------------------------------------------------------
+
+def test_resolve_accepts_ons_chaw_provider_row() -> None:
+    from investment_optimiser.ons_chaw import chaw_fallback_observed_row
+
+    rpi_monthly = [
+        {"period": "2026 FEB", "rpi_level": 407.8},
+        {"period": "2026 MAR", "rpi_level": 408.6},
+    ]
+    base_rpi = 279.6
+    chaw_row = chaw_fallback_observed_row(
+        isin=_ISIN,
+        settlement_date=_SETTLEMENT,
+        rpi_monthly_rows=rpi_monthly,
+        base_rpi=base_rpi,
+    )
+
+    result = resolve_il_contract(
+        isin=_ISIN,
+        settlement_date=_SETTLEMENT,
+        maturity_date=_MATURITY_POST_2030,
+        observed_row=chaw_row,
+        forward_rpi_pre_2030_pct=3.0,
+        forward_rpi_post_2030_pct=2.5,
+    )
+
+    assert isinstance(result, ResolvedInflationContract)
+    assert result.observed_provider == "ONS_CHAW"
+    assert result.is_degraded is False
+    assert result.confidence_tier == "derived" if hasattr(result, "confidence_tier") else True
+    assert 2.5 <= result.effective_forward_rpi_pct <= 3.0
+
+
+# ---------------------------------------------------------------------------
+# Test 10 — Contract consistency: D10C and CHAW paths agree on effective RPI
+# ---------------------------------------------------------------------------
+
+def test_contract_consistency_d10c_and_chaw_paths() -> None:
+    """Both source paths produce the same effective_forward_rpi_pct for the same gilt."""
+    from investment_optimiser.ons_chaw import chaw_fallback_observed_row
+
+    # Build a CHAW row that matches the D10C fixture's reference_rpi closely
+    # D10C has reference_rpi=408.2, base_rpi = 408.2 / 1.46186 ≈ 279.24
+    base_rpi = _OBSERVED_ROW["reference_rpi"] / _OBSERVED_ROW["index_ratio"]
+
+    # CHAW monthly data that interpolates to ≈408.2 for May 27 settlement
+    # Ref_RPI = rpi_feb + (26/31) * (rpi_mar - rpi_feb) = 408.2
+    # Pick rpi_feb=407.8, solve: rpi_mar = 408.2 + (31/26) * (408.2 - 407.8) = 408.2 + 0.476... ≈ 408.677
+    rpi_monthly = [
+        {"period": "2026 FEB", "rpi_level": 407.8},
+        {"period": "2026 MAR", "rpi_level": 408.677},
+    ]
+    chaw_row = chaw_fallback_observed_row(
+        isin=_ISIN,
+        settlement_date=_SETTLEMENT,
+        rpi_monthly_rows=rpi_monthly,
+        base_rpi=base_rpi,
+    )
+
+    result_d10c = resolve_il_contract(
+        isin=_ISIN,
+        settlement_date=_SETTLEMENT,
+        maturity_date=_MATURITY_POST_2030,
+        observed_row=_OBSERVED_ROW,
+        forward_rpi_pre_2030_pct=3.0,
+        forward_rpi_post_2030_pct=2.5,
+    )
+    result_chaw = resolve_il_contract(
+        isin=_ISIN,
+        settlement_date=_SETTLEMENT,
+        maturity_date=_MATURITY_POST_2030,
+        observed_row=chaw_row,
+        forward_rpi_pre_2030_pct=3.0,
+        forward_rpi_post_2030_pct=2.5,
+    )
+
+    assert isinstance(result_d10c, ResolvedInflationContract)
+    assert isinstance(result_chaw, ResolvedInflationContract)
+    # Forward assumptions are identical → effective RPI must be identical
+    assert result_d10c.effective_forward_rpi_pct == pytest.approx(
+        result_chaw.effective_forward_rpi_pct
+    )

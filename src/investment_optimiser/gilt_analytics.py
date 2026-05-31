@@ -8,11 +8,12 @@ import pandas as pd
 from dateutil.relativedelta import relativedelta
 from scipy import optimize
 
-from investment_optimiser.dmo_d10c import get_latest_observed_inflation
+from investment_optimiser.dmo_d10c import get_base_rpi_by_isin, get_latest_observed_inflation
 from investment_optimiser.observed_inflation_resolver import (
     InflationResolutionError,
     resolve_il_contract,
 )
+from investment_optimiser.ons_chaw import chaw_fallback_observed_row, get_latest_rpi_monthly
 
 try:
     from govuk_bank_holidays.bank_holidays import BankHolidays
@@ -352,6 +353,8 @@ def gilt_analytics_handler(
     observed_by_isin = {
         row["isin"]: row for row in get_latest_observed_inflation(connection)
     }
+    rpi_monthly = get_latest_rpi_monthly(connection)
+    base_rpi_by_isin = get_base_rpi_by_isin(connection)
 
     il_rows = connection.execute(
         """
@@ -368,11 +371,19 @@ def gilt_analytics_handler(
     il_exclusion_updates: list[tuple[str, str, str]] = []
     for isin, clean_price, coupon_pct, maturity_date_str in il_rows:
         maturity = date.fromisoformat(maturity_date_str)
+        observed_row = observed_by_isin.get(isin)
+        if observed_row is None and rpi_monthly:
+            observed_row = chaw_fallback_observed_row(
+                isin=isin,
+                settlement_date=settlement,
+                rpi_monthly_rows=rpi_monthly,
+                base_rpi=base_rpi_by_isin.get(isin),
+            )
         contract = resolve_il_contract(
             isin=isin,
             settlement_date=settlement,
             maturity_date=maturity,
-            observed_row=observed_by_isin.get(isin),
+            observed_row=observed_row,
             forward_rpi_pre_2030_pct=forward_rpi_pre_2030_pct,
             forward_rpi_post_2030_pct=forward_rpi_post_2030_pct,
         )

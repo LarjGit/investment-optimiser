@@ -112,6 +112,31 @@ def get_latest_observed_inflation(
     return [dict(zip(keys, row)) for row in rows]
 
 
+def get_base_rpi_by_isin(
+    connection: sqlite3.Connection,
+) -> dict[str, float]:
+    """Return base_rpi per ISIN derived from D10C observed_inflation_cache rows.
+
+    ``base_rpi = reference_rpi / index_ratio`` is a gilt-specific constant
+    (the reference RPI at the gilt's issue date).  Any non-degraded D10C row
+    for a given ISIN can be used; we take the most recent settlement_date.
+    """
+    rows = connection.execute(
+        """
+        SELECT isin, reference_rpi, index_ratio
+        FROM observed_inflation_cache
+        WHERE provider = ? AND is_degraded = 0 AND index_ratio > 0
+        ORDER BY settlement_date DESC
+        """,
+        (_PROVIDER,),
+    ).fetchall()
+    result: dict[str, float] = {}
+    for isin, reference_rpi, index_ratio in rows:
+        if isin not in result:
+            result[isin] = reference_rpi / index_ratio
+    return result
+
+
 def get_freshness(
     connection: sqlite3.Connection,
 ) -> dict[str, Any] | None:

@@ -17,6 +17,7 @@ from functools import partial
 from investment_optimiser.db import initialize_database, sqlite_path_from_url
 from investment_optimiser.dmo import dmo_handler
 from investment_optimiser.dmo_d10c import dmo_d10c_handler
+from investment_optimiser.ons_chaw import ons_chaw_handler
 from investment_optimiser.il_presentation import (
     render_il_exclusion_reasons,
     render_observed_inflation_sidebar_panel,
@@ -484,6 +485,27 @@ def read_shell_state(connection: Any) -> dict[str, Any]:
                 "as_of_date": str(row["as_of_date"]) if pd.notna(row.get("as_of_date")) else None,
             }
 
+    chaw_freshness_rows = connection.query(
+        """
+        SELECT MAX(fetched_at) AS fetched_at, provider, MAX(period) AS latest_period
+        FROM rpi_monthly_cache
+        WHERE provider = 'ONS_CHAW'
+        GROUP BY provider
+        """,
+        ttl=60,
+    )
+    chaw_freshness: dict | None = None
+    if not chaw_freshness_rows.empty:
+        crow = chaw_freshness_rows.iloc[0]
+        if pd.notna(crow["fetched_at"]):
+            chaw_freshness = {
+                "fetched_at": str(crow["fetched_at"]),
+                "provider": str(crow["provider"]),
+                "latest_period": str(crow["latest_period"]) if pd.notna(crow["latest_period"]) else None,
+                "confidence_tier": "authoritative",
+                "is_degraded": False,
+            }
+
     return {
         "summary": summary_row,
         "active_signals": active_signal_rows,
@@ -498,6 +520,7 @@ def read_shell_state(connection: Any) -> dict[str, Any]:
         "duration_liquidity_rows": duration_liquidity_rows,
         "current_baseline": current_baseline,
         "observed_inflation_freshness": observed_inflation_freshness,
+        "chaw_freshness": chaw_freshness,
     }
 
 
@@ -768,6 +791,7 @@ def render_refresh_controls(
                     "boe": boe_handler,
                     "dmo_reference": dmo_handler,
                     "dmo_d10c_inflation": dmo_d10c_handler,
+                    "ons_chaw_inflation": ons_chaw_handler,
                     "lse_tidm_bridge": tidm_handler,
                     "non_gilt_reference": non_gilt_reference_handler,
                     "lse_gilt_prices": lse_gilt_prices_handler,
@@ -847,6 +871,7 @@ def render_sidebar(
     portfolio_csv_path: Path,
 ) -> None:
     observed_freshness = state.get("observed_inflation_freshness")
+    chaw_freshness = state.get("chaw_freshness")
     with st.sidebar:
         st.subheader("Investment Optimiser")
         st.caption("SIPP decision support")
@@ -882,8 +907,10 @@ def render_sidebar(
         )
         st.divider()
         st.caption("Index-Linked Gilts")
-        st.caption("Observed inflation data")
+        st.caption("Observed inflation data — DMO D10C")
         render_observed_inflation_sidebar_panel(observed_freshness)
+        st.caption("Observed inflation data — ONS CHAW (fallback)")
+        render_observed_inflation_sidebar_panel(chaw_freshness)
         st.caption("Forward inflation assumptions")
         _initialise_forward_inflation_session_state()
         st.number_input(
