@@ -7,8 +7,9 @@ Date: 2026-05-27
 - Current code already includes an active default `policy_pack_v2`, split forward-inflation inputs, a `dmo_d10c` refresh path, `observed_inflation_cache`, an `observed_inflation_resolver`, replayable `allocation_runs`, and a small narrative explanation panel built from persisted run snapshots.
 - The current inflation PRD already covers the observed-vs-forward inflation split, DMO D10C as the first observed source, fail-closed IL analytics, and deliberate separation from LLM, MCP, OpenBB, and broader v2 work.
 - `docs/implementation-status.md` is useful as a secondary audit, but it is stale relative to the codebase. In particular, it still reflects a pre-`policy_pack_v2` snapshot and still describes a `D1D` XML path that newer source documents, solution notes, and current code supersede.
+- `docs/remaining-work.md` is the cross-source unresolved-work ledger that future PRD passes should check before selecting scope.
 - This PRD assumes the inflation PRD is fully completed first, including the user-visible read-only observed-data surfaces and final cleanup of any bridge wording that still implies the split-assumption work is incomplete.
-- Items that remain deferred after this PRD: actual local MCP server delivery, OpenBB integration, broad LLM explanation features, ONS CHAW ingestion, reintroducing excluded older 3-month-lag linkers, CVXPY migration, broader optimiser redesigns, and a separate analytics-validation hardening track if `rateslib` and DMO formula-vector tests are kept out of this slice.
+- Items that remain deferred after this PRD: actual local MCP server delivery, OpenBB integration, broad LLM explanation features, DMO D10C / ONS CHAW cross-source validation and reporting, reintroducing excluded older 3-month-lag linkers, CVXPY migration, broader optimiser redesigns, and a separate analytics-validation hardening track if `rateslib` and DMO formula-vector tests are kept out of this slice.
 
 ## Problem Statement
 
@@ -99,7 +100,7 @@ From the architecture's perspective, this phase creates stable internal read con
 - The implementation should use deep modules with narrow typed interfaces for read models, comparison logic, and provenance reporting. The goal is to make later MCP wrapping straightforward without binding that work into this phase.
 - The actual local MCP server should remain later work. This PRD should make the codebase MCP-ready, not MCP-complete.
 - `rateslib` validation and DMO formula-vector tests should remain separate hardening work rather than the core of this PRD. They improve trust in analytics, but they do not define the explanation/query foundation itself.
-- ONS CHAW should remain a follow-on data-hardening path, not a prerequisite for this phase. The read layer should be designed so a future second observed-inflation source can slot into provenance and validation contracts later.
+- DMO D10C / ONS CHAW cross-source validation and reporting should remain a follow-on data-hardening path, not a prerequisite for this phase. The read layer should be designed so dual-source observed-inflation validation can slot into provenance and validation contracts later.
 - Documentation reconciliation should be part of delivery, not a postscript. The finished phase should update the repo's own narrative so later planning starts from the corrected contracts.
 
 ## Testing Decisions
@@ -118,7 +119,7 @@ From the architecture's perspective, this phase creates stable internal read con
 - Broad LLM explanation features, model orchestration, prompt work, or assistant-authored narratives
 - Delivery of a local MCP server or any external MCP integration
 - OpenBB integration or other external market-context tooling
-- ONS CHAW ingestion, fallback logic, or dual-source observed-inflation validation
+- DMO D10C / ONS CHAW cross-source validation and reporting
 - Reintroducing excluded older 3-month-lag index-linked Treasury Stock linkers
 - `rateslib` cross-check integration or DMO formula-vector fixtures if those are kept as a separate hardening track
 - CVXPY migration, weighted multi-scenario objectives, confidence tightening, explicit cash-flow solver inputs, or other broader optimiser redesigns
@@ -164,7 +165,7 @@ In short:
 - Separating observed inflation data from forward inflation assumptions
 - Using DMO D10C as the first observed-inflation source
 - Replacing the single forward RPI field with pre-2030 and post-2030 policy inputs
-- Keeping ONS CHAW visible but deferred
+- Keeping ONS CHAW visible as observed-inflation validation and fallback context
 - Keeping LLM, MCP, OpenBB, and broader v2 work out of the bridge slice
 - Preserving the principle that explanation must be able to say what came from sourced observed data versus user-authored forward assumptions
 
@@ -173,7 +174,7 @@ In short:
 - Local read-only MCP delivery
 - Broad LLM explanation and question-answering features
 - OpenBB or comparable external market-context tooling
-- ONS CHAW ingestion and dual-source inflation validation or fallback
+- DMO D10C / ONS CHAW cross-source validation and reporting
 - Reintroduction of currently excluded older 3-month-lag linkers
 - Separate analytics-validation hardening with `rateslib` and DMO formula vectors if not scheduled independently
 - Broader optimiser and solver evolution beyond what is needed to support the read-only explanation/query foundation

@@ -7,6 +7,7 @@ The previous version has been archived as a dated v1 snapshot at [2026-05-23-imp
 Use these documents instead:
 
 - [system-design.md](/C:/workbench/code/investment-optimiser/docs/system-design.md) for the active product and architecture source of truth
+- [remaining-work.md](/C:/workbench/code/investment-optimiser/docs/remaining-work.md) for the cross-source ledger of unresolved and deferred work that must be checked before new PRDs
 - [2026-05-26-observed-vs-forward-inflation-inputs.md](/C:/workbench/code/investment-optimiser/docs/prds/2026-05-26-observed-vs-forward-inflation-inputs.md) for the bridge slice after the original v1 status snapshot
 - [2026-05-27-v2-read-only-explanation-query-foundation.md](/C:/workbench/code/investment-optimiser/docs/prds/2026-05-27-v2-read-only-explanation-query-foundation.md) for the proposed next phase after the inflation slice
 
