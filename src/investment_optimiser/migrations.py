@@ -601,6 +601,88 @@ def add_il_exclusion_reason_column(connection: sqlite3.Connection) -> None:
         )
 
 
+def create_rpi_monthly_cache(connection: sqlite3.Connection) -> None:
+    connection.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS rpi_monthly_cache (
+            period     TEXT NOT NULL,
+            rpi_level  REAL NOT NULL,
+            provider   TEXT NOT NULL,
+            fetched_at TEXT NOT NULL,
+            PRIMARY KEY (period, provider)
+        ) STRICT, WITHOUT ROWID;
+
+        CREATE INDEX IF NOT EXISTS ix_rpi_monthly_cache_provider_period
+        ON rpi_monthly_cache(provider, period DESC);
+        """
+    )
+
+
+def add_ons_chaw_inflation_refresh_source(connection: sqlite3.Connection) -> None:
+    refresh_log_sql = connection.execute(
+        """
+        SELECT sql
+        FROM sqlite_master
+        WHERE type = 'table' AND name = 'refresh_log'
+        """
+    ).fetchone()
+    if refresh_log_sql and "ons_chaw_inflation" in (refresh_log_sql[0] or ""):
+        return
+
+    connection.execute("ALTER TABLE refresh_log RENAME TO refresh_log_old")
+    connection.executescript(
+        """
+        CREATE TABLE refresh_log (
+            id             INTEGER PRIMARY KEY,
+            source         TEXT NOT NULL CHECK (
+                source IN (
+                    'boe',
+                    'dmo_reference',
+                    'dmo_d10c_inflation',
+                    'ons_chaw_inflation',
+                    'blackrock_ftse_pe',
+                    'gilt_analytics',
+                    'lse_gilt_prices',
+                    'lse_tidm_bridge',
+                    'non_gilt_reference',
+                    'yfinance_equities'
+                )
+            ),
+            run_started_at TEXT NOT NULL,
+            finished_at    TEXT NOT NULL,
+            status         TEXT NOT NULL CHECK (status IN ('completed', 'failed')),
+            error_msg      TEXT
+        ) STRICT;
+
+        INSERT INTO refresh_log (
+            id,
+            source,
+            run_started_at,
+            finished_at,
+            status,
+            error_msg
+        )
+        SELECT
+            id,
+            source,
+            run_started_at,
+            finished_at,
+            status,
+            error_msg
+        FROM refresh_log_old;
+
+        DROP TABLE refresh_log_old;
+
+        CREATE INDEX IF NOT EXISTS ix_refresh_log_source_finished
+        ON refresh_log(source, finished_at DESC);
+
+        CREATE INDEX IF NOT EXISTS ix_refresh_log_source_success
+        ON refresh_log(source, finished_at DESC)
+        WHERE status = 'completed';
+        """
+    )
+
+
 MIGRATIONS: list[Migration] = [
     create_initial_schema,
     add_portfolio_snapshot_import_warning,
@@ -616,4 +698,6 @@ MIGRATIONS: list[Migration] = [
     create_observed_inflation_cache,
     add_dmo_d10c_inflation_refresh_source,
     add_il_exclusion_reason_column,
+    create_rpi_monthly_cache,
+    add_ons_chaw_inflation_refresh_source,
 ]

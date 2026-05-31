@@ -20,6 +20,7 @@ REFRESH_SOURCE_ORDER = (
     "boe",
     "dmo_reference",
     "dmo_d10c_inflation",
+    "ons_chaw_inflation",
     "lse_tidm_bridge",
     "non_gilt_reference",
     "lse_gilt_prices",
