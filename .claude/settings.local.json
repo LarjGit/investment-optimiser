@@ -46,7 +46,14 @@
       "Bash(Select-Object -First 3)",
       "Bash(Read-Content docs/solutions/gh-issue-mip-new-positions.md -ErrorAction SilentlyContinue)",
       "Bash(Select-Object -First 30)",
-      "Bash(git commit -m 'chore: expand allowed commands in project local settings *)"
+      "Bash(git commit -m 'chore: expand allowed commands in project local settings *)",
+      "WebFetch(domain:digitalblog.ons.gov.uk)",
+      "WebFetch(domain:aeturrell.com)",
+      "WebFetch(domain:www.ons.gov.uk)",
+      "WebFetch(domain:developer.ons.gov.uk)",
+      "WebFetch(domain:api.beta.ons.gov.uk)",
+      "Bash(git commit -m 'docs: add remaining-work ledger and 2026-05-31 solution notes *)",
+      "Bash(git commit -m 'chore: allow ONS-related WebFetch domains in project settings *)"
     ]
   }
 }
