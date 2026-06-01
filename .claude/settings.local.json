@@ -53,7 +53,11 @@
       "WebFetch(domain:developer.ons.gov.uk)",
       "WebFetch(domain:api.beta.ons.gov.uk)",
       "Bash(git commit -m 'docs: add remaining-work ledger and 2026-05-31 solution notes *)",
-      "Bash(git commit -m 'chore: allow ONS-related WebFetch domains in project settings *)"
+      "Bash(git commit -m 'chore: allow ONS-related WebFetch domains in project settings *)",
+      "PowerShell(Get-Content *)",
+      "Bash(Get-ChildItem -Path \"C:\\\\workbench\\\\code\\\\investment-optimiser\" -Recurse -Directory)",
+      "Bash(Select-Object -ExpandProperty FullName)",
+      "Bash(Sort-Object)"
     ]
   }
 }
