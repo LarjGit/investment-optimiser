@@ -16,6 +16,22 @@ This file is not a master PRD or a roadmap essay. It is a compact planning intak
 - Every ledger status must be checked against code before being trusted.
 - If docs and code conflict about implementation status, the verified current codebase wins. Use primary source docs only for external factual constraints or intended architecture, not as proof that something is implemented.
 
+## Recommended Delivery Sequence
+
+Last reasoned on 2026-06-01. Update this section when a phase completes or the sequencing changes.
+
+| Phase | Scope | Status | Notes |
+|---|---|---|---|
+| **1 — V2 read-only explanation/query foundation** | Enriched snapshot contract (resolved assumption values, not just constraint names); formal `read_service.py` query layer (recommendation bundle, change bundle, signal bundle, freshness/provenance bundle, inflation context bundle); dashboard adopts read service for explanation panel and provenance display; backward-compat reader for schema v1 runs; docs reconciliation (D1D→D1A+D10C, policy_pack_v1→v2 default). PRD: `docs/prds/2026-05-27-v2-read-only-explanation-query-foundation.md`. | **Next — not started** | Inflation PRD precondition is satisfied. Git is clean on main as of 2026-06-01. |
+| **2 — Analytics hardening micro-slice** | D10C / ONS CHAW runtime cross-source comparison + alert when both are present; DMO formula-vector tests in `tests/analytics/` using DMO "Formulae for Calculating Gilt Prices from Yields" PDF; equity signal change-factor explanation (run-to-run attribution for "gilt GRY moved" vs "equity PE moved"); `blackrock_ftse_pe` residue cleanup (remove or document as retired). Leave `rateslib` out pending licence check. | Deferred until after Phase 1 | Small, self-contained. Use V2 read contracts for the equity change-factor work. |
+| **3 — Local read-only MCP server** | Thin read-only adapter over `read_service.py`. Exposes the five query bundles as MCP tools. No write paths. No authentication (local tool). | Deferred until after Phase 1 | Explicitly sequenced after V2 contracts stabilise in the V2 PRD itself. |
+| **4 — Cash-flow inputs PRD** | Coupon receipts, gilt maturities, new contributions as explicit pre-deployment inputs to `cash_allocator.py` and the recommendation pipeline. Prevents avoidable sells. | Deferred | Highest direct user value in the remaining optimiser work. Does not depend on MCP. |
+| **5 — IL analytics / BoE real spot ZIP** | BoE real spot curve ZIP parsing (reuse `2026-05-22-boe-spot-curve-zip-structure.md` lessons); market-implied real yield and breakeven curves for IL signal cards. | Deferred | Medium complexity. Improves IL sleeve signal quality. Consider alongside or just after Phase 4. |
+| **6 — CVXPY + confidence-tightening tilt bands** | Migrate top-layer LP to CVXPY with HiGHS backend for better constraint readability and infeasibility diagnosis; add signal-confidence tilt-band tightening once CVXPY is in place. | Deferred | Only migrate when a real constraint change justifies it — do not migrate for churn. Confidence tightening must handle the joint infeasibility risk with turnover limits. |
+| **Later** | Weighted multi-scenario objective; older 3-month-lag linker reintroduction (product decision needed first); LLM explanation features (after MCP stable); OpenBB external market context; broker adapter registry beyond II; friction-class metadata routing for gilt ETFs/corporate bonds; Windows Task Scheduler / toast notifications. | Deferred | See ledger rows below for individual item detail. |
+
+Skip-ahead rule: if the MCP server (Phase 3) feels like infrastructure you are not yet ready to use, go straight to Phase 4 (cash-flow inputs) after Phase 2. Phase 3 will be easier to pick up later because the V2 read contracts will still be there.
+
 ## Verification Snapshot
 
 Checked against the codebase on 2026-05-31. The following are verified implemented in code and therefore not listed as unresolved work: active default `policy_pack_v2`, split pre-2030/post-2030 forward inflation inputs, DMO D10C refresh, ONS CHAW refresh into `rpi_monthly_cache`, CHAW fallback rows for observed IL inflation, `observed_inflation_cache`, `observed_inflation_resolver`, IL fail-closed exclusion warnings, allocation run persistence, recommendation change helpers, the current small narrative explanation panel, and MIP-based security selection that supersedes the old deferred post-hoc switch-pair friction-gate note.
