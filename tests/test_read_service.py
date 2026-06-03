@@ -1,4 +1,5 @@
 import sqlite3
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -133,6 +134,48 @@ def test_v1_snapshot_without_inflation_inputs_deserialises(db):
 
     assert bundle.record == record
     assert "inflation_inputs" not in bundle.record.snapshot["policy_inputs"]
+
+
+def _sample_v2_record(created_at: str = "2026-05-18T09:30:00Z") -> AllocationRunRecord:
+    base = _sample_record(created_at)
+    resolved_assumptions = {
+        "turnover_limit_pct_by_regime": {"normal": 50.0},
+        "duration_floor_years": 2.0,
+        "duration_ceiling_years": 8.0,
+        "liquidity_concentration_10y_plus_pct": 35.0,
+        "friction_thresholds": {"commission_gbp": 3.99},
+        "scenario_shocks_by_id": {},
+        "benchmark_ticker": "SWRD.L",
+    }
+    snapshot = dict(base.snapshot)
+    snapshot["schema_version"] = "v2"
+    policy_inputs = dict(snapshot["policy_inputs"])
+    policy_inputs["resolved_assumptions"] = resolved_assumptions
+    snapshot["policy_inputs"] = policy_inputs
+    return replace(base, snapshot=snapshot)
+
+
+def test_bundle_exposes_resolved_assumptions_for_v2(db):
+    record = _sample_v2_record()
+    run_id = insert_allocation_run(db, record)
+    db.commit()
+
+    bundle = fetch_recommendation_bundle_by_id(db, run_id)
+
+    ra = bundle.resolved_assumptions
+    assert ra is not None
+    assert ra["benchmark_ticker"] == "SWRD.L"
+    assert ra["duration_floor_years"] == 2.0
+
+
+def test_bundle_resolved_assumptions_is_none_for_v1(db):
+    record = _sample_record()
+    insert_allocation_run(db, record)
+    db.commit()
+
+    bundle = fetch_latest_recommendation_bundle(db)
+
+    assert bundle.resolved_assumptions is None
 
 
 def test_fetch_functions_are_read_only(db):

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import sqlite3
-from typing import Literal
+from typing import Any, Literal
 
 from investment_optimiser.allocation_runs import AllocationRunRecord, fetch_allocation_run
 
@@ -12,6 +12,10 @@ class RecommendationBundle:
     view_type: Literal["current", "historical"]
     run_id: int
     record: AllocationRunRecord
+
+    @property
+    def resolved_assumptions(self) -> dict[str, Any] | None:
+        return self.record.snapshot["policy_inputs"].get("resolved_assumptions")
 
 
 def fetch_latest_recommendation_bundle(conn: sqlite3.Connection) -> RecommendationBundle:
