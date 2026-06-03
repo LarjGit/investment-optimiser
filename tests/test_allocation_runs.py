@@ -140,6 +140,85 @@ def test_snapshot_with_inflation_inputs_round_trips(tmp_path: Path) -> None:
     assert infl["observed_as_of_date"] == "2026-05-27"
 
 
+def _sample_v2_record() -> AllocationRunRecord:
+    """v2 snapshot with resolved_assumptions block."""
+    resolved_assumptions = {
+        "turnover_limit_pct_by_regime": {"constructive": 10.0, "normal": 50.0, "defensive": 25.0},
+        "duration_floor_years": 2.0,
+        "duration_ceiling_years": 8.0,
+        "liquidity_concentration_10y_plus_pct": 35.0,
+        "friction_thresholds": {
+            "commission_gbp": 3.99,
+            "expected_hold_period_years": 2.0,
+            "spread_bps_by_friction_class": {
+                "conventional_gilts": 5.0,
+                "index_linked_gilts": 8.0,
+                "equities_and_investment_trusts": 10.0,
+                "cash_and_mmf": 0.0,
+            },
+        },
+        "scenario_shocks_by_id": {
+            "rates_up_parallel": {"nominal_curve_parallel_bps": 100.0},
+        },
+        "benchmark_ticker": "SWRD.L",
+    }
+    base = sample_allocation_run_record()
+    snapshot = dict(base.snapshot)
+    snapshot["schema_version"] = "v2"
+    policy_inputs = dict(snapshot["policy_inputs"])
+    policy_inputs["resolved_assumptions"] = resolved_assumptions
+    snapshot["policy_inputs"] = policy_inputs
+    return replace(base, snapshot=snapshot)
+
+
+def test_v2_snapshot_round_trips(tmp_path: Path) -> None:
+    db_path = tmp_path / "allocation_runs.db"
+    initialize_database(f"sqlite:///{db_path.as_posix()}")
+    record = _sample_v2_record()
+
+    with sqlite3.connect(db_path) as connection:
+        run_id = insert_allocation_run(connection, record)
+        connection.commit()
+
+    with sqlite3.connect(db_path) as connection:
+        stored = fetch_allocation_run(connection, run_id)
+
+    assert stored == record
+    ra = stored.snapshot["policy_inputs"]["resolved_assumptions"]
+    assert ra["duration_floor_years"] == 2.0
+    assert ra["benchmark_ticker"] == "SWRD.L"
+    assert ra["turnover_limit_pct_by_regime"]["normal"] == 50.0
+
+
+def test_v1_snapshot_backward_compat(tmp_path: Path) -> None:
+    """Existing v1 snapshots must load without error after schema bump to v2."""
+    db_path = tmp_path / "allocation_runs.db"
+    initialize_database(f"sqlite:///{db_path.as_posix()}")
+    record = sample_allocation_run_record()
+    assert record.snapshot["schema_version"] == "v1"
+    assert "resolved_assumptions" not in record.snapshot["policy_inputs"]
+
+    with sqlite3.connect(db_path) as connection:
+        run_id = insert_allocation_run(connection, record)
+        connection.commit()
+
+    with sqlite3.connect(db_path) as connection:
+        stored = fetch_allocation_run(connection, run_id)
+
+    assert stored == record
+    assert "resolved_assumptions" not in stored.snapshot["policy_inputs"]
+
+
+def test_unknown_schema_version_is_rejected() -> None:
+    record = sample_allocation_run_record()
+    bad_snapshot = dict(record.snapshot)
+    bad_snapshot["schema_version"] = "v99"
+    bad_record = replace(record, snapshot=bad_snapshot)
+
+    with pytest.raises(ValueError, match="schema_version"):
+        dump_allocation_run_snapshot_json(bad_record.snapshot)
+
+
 def test_insert_allocation_run_rejects_mismatched_scalar_metadata(
     tmp_path: Path,
 ) -> None:

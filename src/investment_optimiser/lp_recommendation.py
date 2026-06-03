@@ -273,6 +273,28 @@ def _build_inflation_inputs(
     }
 
 
+def _build_resolved_assumptions(policy: dict[str, Any]) -> dict[str, Any]:
+    constraints = policy["default_constraints"]
+    fields = {f["key"]: f["default"] for f in policy["shared_assumption_schema"]["fields"]}
+    scenario_shocks = {
+        s["id"]: dict(s["base_shocks"])
+        for s in policy.get("named_scenarios", [])
+    }
+    return {
+        "turnover_limit_pct_by_regime": constraints["turnover_limit_pct_by_regime"],
+        "duration_floor_years": constraints["duration_floor_years"],
+        "duration_ceiling_years": constraints["duration_ceiling_years"],
+        "liquidity_concentration_10y_plus_pct": constraints["liquidity_concentration_10y_plus_pct"],
+        "friction_thresholds": {
+            "commission_gbp": fields["interactive_investor_trade_fee_gbp"],
+            "expected_hold_period_years": fields["expected_hold_period_years"],
+            "spread_bps_by_friction_class": fields["spread_bps_by_friction_class"],
+        },
+        "scenario_shocks_by_id": scenario_shocks,
+        "benchmark_ticker": fields.get("benchmark_ticker", "SWRD.L"),
+    }
+
+
 def _build_snapshot(
     *,
     policy: dict[str, Any],
@@ -302,6 +324,7 @@ def _build_snapshot(
         "regime_state": _REGIME_STATE_DEFAULT,
         "constraints": list(policy["default_constraints"].keys()),
         "score_coefficients": score_coefficients,
+        "resolved_assumptions": _build_resolved_assumptions(policy),
     }
     if inflation_inputs is not None:
         policy_inputs["inflation_inputs"] = inflation_inputs

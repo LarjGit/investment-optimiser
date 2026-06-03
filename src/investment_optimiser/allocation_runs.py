@@ -7,7 +7,8 @@ import sqlite3
 from typing import Any
 
 
-ALLOCATION_RUN_SCHEMA_VERSION = "v1"
+ALLOCATION_RUN_SCHEMA_VERSION = "v2"
+_KNOWN_SCHEMA_VERSIONS = {"v1", "v2"}
 
 
 @dataclass(frozen=True)
@@ -166,12 +167,13 @@ def validate_allocation_run_record(record: AllocationRunRecord) -> None:
 
 def validate_allocation_run_snapshot(snapshot: dict[str, Any]) -> None:
     _require_mapping(snapshot, "snapshot")
-    _require_string(snapshot.get("schema_version"), "snapshot.schema_version")
-    _require_equal(
-        ALLOCATION_RUN_SCHEMA_VERSION,
-        snapshot["schema_version"],
-        "snapshot.schema_version",
-    )
+    schema_version = snapshot.get("schema_version")
+    _require_string(schema_version, "snapshot.schema_version")
+    if schema_version not in _KNOWN_SCHEMA_VERSIONS:
+        raise ValueError(
+            f"snapshot.schema_version must be one of {sorted(_KNOWN_SCHEMA_VERSIONS)}, "
+            f"got {schema_version!r}"
+        )
 
     policy_inputs = _require_mapping(
         snapshot.get("policy_inputs"), "snapshot.policy_inputs"
@@ -200,6 +202,11 @@ def validate_allocation_run_snapshot(snapshot: dict[str, Any]) -> None:
         policy_inputs.get("score_coefficients"),
         "snapshot.policy_inputs.score_coefficients",
     )
+    if schema_version == "v2" and "resolved_assumptions" in policy_inputs:
+        _require_mapping(
+            policy_inputs["resolved_assumptions"],
+            "snapshot.policy_inputs.resolved_assumptions",
+        )
 
     current_holdings = _require_mapping(
         snapshot.get("current_holdings"),
