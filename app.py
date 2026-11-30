@@ -14,6 +14,7 @@ import streamlit as st
 from investment_optimiser.boe import boe_handler
 from functools import partial
 
+from investment_optimiser.data_dir import default_database_url
 from investment_optimiser.db import initialize_database, sqlite_path_from_url
 from investment_optimiser.dmo import dmo_handler
 from investment_optimiser.dmo_d10c import dmo_d10c_handler
@@ -89,7 +90,6 @@ st.set_page_config(
 REFRESH_SOURCES = [
     source for source in REFRESH_SOURCE_ORDER if source != "blackrock_ftse_pe"
 ]
-DEFAULT_DATABASE_URL = "sqlite:///data/investment_optimiser.db"
 PORTFOLIO_UPLOAD_ERROR_KEY = "portfolio_upload_error"
 PORTFOLIO_UPLOAD_FEEDBACK_KEY = "portfolio_upload_feedback"
 REFRESH_FEEDBACK_KEY = "refresh_feedback"
@@ -149,7 +149,8 @@ def get_database_url() -> str:
     try:
         return str(st.secrets["connections"]["db"]["url"])
     except Exception:
-        return DEFAULT_DATABASE_URL
+        # Normal case: the data on Google Drive, <WORKBENCH_DATA>\investment-optimiser\data (see data_dir.py)
+        return default_database_url()
 
 
 def apply_shell_styles() -> None:

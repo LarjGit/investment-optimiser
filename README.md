@@ -18,7 +18,7 @@ The local database lives at `data/investment_optimiser.db` by default and is con
 uv run streamlit run app.py
 ```
 
-On first boot this creates the SQLite database, enables WAL mode, and applies the initial schema migration.
+On first boot this creates the SQLite database (rollback journal mode, not WAL, because it lives on Google Drive) and applies the schema migrations. The database is at `<WORKBENCH_DATA>\investment-optimiser\data\investment_optimiser.db`: see "Where this project's data lives" in CLAUDE.md.
 
 ## Test
 

@@ -43,7 +43,7 @@ def test_app_boots_into_tab_shell_and_runs_migrations(tmp_path: Path) -> None:
         }
 
     assert user_version == 16
-    assert journal_mode.lower() == "wal"
+    assert journal_mode.lower() == "delete"  # rollback mode: the real database lives on Google Drive
     assert {
         "portfolio_snapshots",
         "signal_readings",

@@ -182,9 +182,10 @@ class RefreshCoordinator:
 
 def _connect_writer(database_path: Path) -> sqlite3.Connection:
     connection = sqlite3.connect(database_path)
-    connection.execute("PRAGMA journal_mode = WAL")
+    # Rollback mode (not WAL) because the database is on Google Drive; and SQLite's default
+    # synchronous = FULL, because NORMAL is only power-loss safe in WAL mode.
+    connection.execute("PRAGMA journal_mode = DELETE")
     connection.execute("PRAGMA foreign_keys = ON")
-    connection.execute("PRAGMA synchronous = NORMAL")
     connection.execute("PRAGMA busy_timeout = 5000")
     return connection
 
