@@ -8,10 +8,10 @@ This project follows `C:\workbench\ops\PROJECTS-ACROSS-PCS.md`: one way of worki
 
 **Python to sort out (2026-12-01; on either PC; delete this paragraph when done):** neither PC has its own Python any more; everything runs on uv's Python (`C:\workbench\ops\PROJECTS-ACROSS-PCS.md` section 8, "Python tidy-up"). This project has no `.python-version`, so uv picks a Python itself and the two PCs can differ. In this folder: `uv python pin 3.14` (writes `.python-version`), `uv sync`, `uv run pytest`. If the tests pass, commit `.python-version` (and `uv.lock` if it changed) and push; if not, note here what failed.
 
-**Gaps on the desktop (OFFICE-DESKTOP), from the laptop move on 2026-11-30.** Sort these out before working here on the desktop; delete each line when done, and this block when empty. The laptop (HP-PAVILION) still has the originals. Workbench-wide gaps (shared-skill links, GitHub CLI, Codex, plugins) are in `C:\workbench\ops\PROJECTS-ACROSS-PCS.md`; `ops\inventory.ps1 -Compare` re-checks.
+**Notes from the data move (2026-11-30).** Nothing here is outstanding; it's how the data works since the move.
 - `src/investment_optimiser/data_dir.py` works out the location from `WORKBENCH_DATA` and stops with a clear message if it's missing. `INVESTMENT_OPTIMISER_DB_URL` still overrides it (tests and one-offs). `.streamlit/secrets.toml` no longer sets a location.
 - The database uses **rollback mode (`journal_mode = DELETE`), not WAL**, set in `db.py` and `refresh.py`; `refresh.py` uses SQLite's default `synchronous = FULL`. Don't switch WAL back on: see the database rules in the ops doc. Converted 2026-11-30: 16 tables, 6,740 rows, integrity ok.
-- The repo's `data\` folder and the stray root `investment_optimiser.db` / `test_tmp.db` are leftovers from before the move and are no longer used. A pre-move safety copy (with the old WAL files) is in `tmp\pre-drive-move-2026-11-30\`.
+- On the laptop, the repo's `data\` folder and the stray root `investment_optimiser.db` / `test_tmp.db` are leftovers from before the move and are no longer used. A pre-move safety copy (with the old WAL files) is in `tmp\pre-drive-move-2026-11-30\`.
 - Tests: 496 passed on 2026-11-30 (the Streamlit smoke tests have a 10-second limit and can time out once on a busy PC; rerun).
 
 ## Purpose
