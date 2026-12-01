@@ -2,9 +2,11 @@
 
 ## Workbench rules
 
-This project follows `C:\workbench\ops\PROJECTS-ACROSS-PCS.md`: one way of working for every project on every PC. Code is in git; data is in `G:\My Drive\workbench-data\<project>`, found through the `WORKBENCH_DATA` Windows setting; keys stay on each PC. Read it before moving or adding data. Project status and decisions go in this file (committed and pushed), not in Claude's memory.
+This project follows `C:\workbench\ops\PROJECTS-ACROSS-PCS.md`: one way of working for every project on every PC. Code is in git; data is in `G:\My Drive\workbench-data\<project>`, found through the `WORKBENCH_DATA` Windows setting; keys stay on each PC. Read it before moving or adding data, or installing Python add-ons. Project status and decisions go in this file (committed and pushed), not in Claude's memory.
 
 **Where this project's data lives:** On Drive (moved 2026-11-30): `<WORKBENCH_DATA>\investment-optimiser\data\` holds `investment_optimiser.db` and `portfolio_latest.csv` (saved next to the database).
+
+**Python to sort out (2026-12-01; on either PC; delete this paragraph when done):** neither PC has its own Python any more; everything runs on uv's Python (`C:\workbench\ops\PROJECTS-ACROSS-PCS.md` section 8, "Python tidy-up"). This project has no `.python-version`, so uv picks a Python itself and the two PCs can differ. In this folder: `uv python pin 3.14` (writes `.python-version`), `uv sync`, `uv run pytest`. If the tests pass, commit `.python-version` (and `uv.lock` if it changed) and push; if not, note here what failed.
 
 **Gaps on the desktop (OFFICE-DESKTOP), from the laptop move on 2026-11-30.** Sort these out before working here on the desktop; delete each line when done, and this block when empty. The laptop (HP-PAVILION) still has the originals. Workbench-wide gaps (shared-skill links, GitHub CLI, Codex, plugins) are in `C:\workbench\ops\PROJECTS-ACROSS-PCS.md`; `ops\inventory.ps1 -Compare` re-checks.
 - `src/investment_optimiser/data_dir.py` works out the location from `WORKBENCH_DATA` and stops with a clear message if it's missing. `INVESTMENT_OPTIMISER_DB_URL` still overrides it (tests and one-offs). `.streamlit/secrets.toml` no longer sets a location.
