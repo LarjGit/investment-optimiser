@@ -1,0 +1,6 @@
+# Line endings: the same on every PC (1 Dec 2026). Files are written with LF;
+# Windows script files keep CRLF, which cmd.exe needs and PowerShell 5.1 expects.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
