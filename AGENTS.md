@@ -2,7 +2,7 @@
 
 ## Workbench rules
 
-This project follows `C:\workbench\ops\PROJECTS-ACROSS-PCS.md`: one way of working for every project on every PC. Code is in git; data is in `G:\My Drive\workbench-data\<project>`, found through the `WORKBENCH_DATA` Windows setting; keys stay on each PC. Read it before moving or adding data, or installing Python add-ons. Project status and decisions go in this file (committed and pushed), not in Claude's memory.
+This project follows the workbench rules. **Before any work, read `C:\workbench\ops\WORKBENCH-RULES.md`** (short; read it every session). Project status and decisions go in this file (committed and pushed), not in Claude's memory.
 
 **Where this project's data lives:** On Drive (moved 2026-11-30): `<WORKBENCH_DATA>\investment-optimiser\data\` holds `investment_optimiser.db` and `portfolio_latest.csv` (saved next to the database).
 
